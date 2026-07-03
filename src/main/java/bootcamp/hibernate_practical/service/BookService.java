@@ -4,6 +4,10 @@ import bootcamp.hibernate_practical.dto.BookResponse;
 import bootcamp.hibernate_practical.dto.CreateBookRequest;
 import bootcamp.hibernate_practical.dto.UpdateBookRequest;
 import bootcamp.hibernate_practical.entity.Book;
+import bootcamp.hibernate_practical.exception.BookIsBorrowedException;
+import bootcamp.hibernate_practical.exception.BookIsNullException;
+import bootcamp.hibernate_practical.exception.BookNotFoundException;
+import bootcamp.hibernate_practical.exception.BookWasNotBorrowedException;
 import bootcamp.hibernate_practical.repository.BookRepository;
 import org.springframework.stereotype.Service;
 
@@ -51,7 +55,7 @@ public class BookService {
 
         // Throw RuntimeException if not found
         if(book.isEmpty()){
-            throw new RuntimeException("Book was not found");
+            throw new BookNotFoundException("Book was not found");
         }
 
         Book foundBook = book.get();
@@ -65,7 +69,7 @@ public class BookService {
         Optional<Book> book = bookRepository.findById(id);
 
         if(book.isEmpty()){
-            throw new RuntimeException("Book was not found");
+            throw new BookNotFoundException("Book was not found");
         }
 
         Book foundBook = book.get();
@@ -76,6 +80,7 @@ public class BookService {
         foundBook.setGenre(request.getGenre());
         foundBook.setPublicationYear(request.getPublicationYear());
         foundBook.setAvailable(request.isAvailable());
+        foundBook.setBorrowedStatus(request.isBorrowedStatus());
 
         // Save the updated entity
         bookRepository.save(foundBook);
@@ -92,7 +97,7 @@ public class BookService {
         Optional<List<Book>> books = bookRepository.findAllByAuthor(author);
 
         if(books.isEmpty()){
-            throw new RuntimeException("Books were not found");
+            throw new BookNotFoundException("Books were not found");
         }
 
         List<BookResponse> response = new ArrayList<>();
@@ -108,7 +113,7 @@ public class BookService {
         Optional<List<Book>> books = bookRepository.findAllByAvailableTrue();
 
         if(books.isEmpty()){
-            throw new RuntimeException("Books were not found");
+            throw new BookNotFoundException("Books were not found");
         }
 
         List<BookResponse> response = new ArrayList<>();
@@ -122,10 +127,66 @@ public class BookService {
 
     private BookResponse mapToResponse(Book book) {
         if(book == null){
-            throw new RuntimeException("Book is null");
+            throw new BookIsNullException("Book is null");
         }
 
         return new BookResponse(book.getId(), book.getTitle(),
-                book.getAuthor(), book.getGenre(), book.getPublicationYear(), book.isAvailable());
+                book.getAuthor(), book.getGenre(), book.getPublicationYear(), book.isAvailable(), book.isBorrowedStatus());
+    }
+
+    public List<BookResponse> findBooksByTitle(String input){
+        Optional<List<Book>> books = bookRepository.findAllByTitleContainingIgnoreCase(input);
+
+        if(books.isEmpty()){
+            throw new BookNotFoundException("Books were not found");
+        }
+
+        List<BookResponse> response = new ArrayList<>();
+
+        for(Book el : books.get()){
+            response.add(mapToResponse(el));
+        }
+
+        return response;
+    }
+
+    public String borrowBookById(long id){
+        Optional<Book> book = bookRepository.findById(id);
+
+        if(book.isEmpty()){
+            throw new BookNotFoundException("Book was not found");
+        }
+
+        if(book.get().isBorrowedStatus()){
+            throw new BookIsBorrowedException("Book is already borrowed");
+        }
+
+        Book foundBook = book.get();
+
+        foundBook.setBorrowedStatus(true);
+
+        bookRepository.save(foundBook);
+
+        return "Book borrowed";
+    }
+
+    public String returnBookById(long id){
+        Optional<Book> book = bookRepository.findById(id);
+
+        if(book.isEmpty()){
+            throw new BookNotFoundException("Book was not found");
+        }
+
+        if(!book.get().isBorrowedStatus()){
+            throw new BookWasNotBorrowedException("Book was not borrowed!");
+        }
+
+        Book foundBook = book.get();
+
+        foundBook.setBorrowedStatus(false);
+
+        bookRepository.save(foundBook);
+
+        return "Book returned";
     }
 }

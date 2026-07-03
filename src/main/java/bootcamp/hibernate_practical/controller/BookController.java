@@ -4,6 +4,7 @@ import bootcamp.hibernate_practical.dto.BookResponse;
 import bootcamp.hibernate_practical.dto.CreateBookRequest;
 import bootcamp.hibernate_practical.dto.UpdateBookRequest;
 import bootcamp.hibernate_practical.service.BookService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class BookController {
     }
 
     @PostMapping
-    public BookResponse createBook(@RequestBody CreateBookRequest createBookRequest) {
+    public BookResponse createBook(@Valid @RequestBody CreateBookRequest createBookRequest) {
         return bookService.createBook(createBookRequest);
     }
 
@@ -33,7 +34,7 @@ public class BookController {
     }
 
     @PutMapping("/{id}")
-    public BookResponse updateBook(@PathVariable Long id, @RequestBody UpdateBookRequest updateBookRequest) {
+    public BookResponse updateBook(@Valid @PathVariable Long id, @RequestBody UpdateBookRequest updateBookRequest) {
         return bookService.updateBook(id, updateBookRequest);
     }
 
@@ -51,5 +52,21 @@ public class BookController {
     public List<BookResponse> getAvailableBooks() {
         return bookService.findAvailableBooks();
     }
+
+    @GetMapping("/title/{title}")
+    public List<BookResponse> getBooksByTitle(@PathVariable String title) {
+        return bookService.findBooksByTitle(title);
+    }
+
+    @PutMapping("/borrow/{id}")
+    public String borrowBookById(@PathVariable long id) {
+       return bookService.borrowBookById(id);
+    }
+
+    @PutMapping("/return/{id}")
+    public String returnBookById(@PathVariable long id) {
+        return bookService.returnBookById(id);
+    }
+
 
 }

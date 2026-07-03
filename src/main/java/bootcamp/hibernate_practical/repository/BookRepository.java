@@ -14,4 +14,6 @@ public interface BookRepository extends JpaRepository<Book, Long> {
     Optional<List<Book>> findAllByAuthor(String author);
 
     Optional<List<Book>> findAllByAvailableTrue();
+
+    Optional<List<Book>> findAllByTitleContainingIgnoreCase(String input);
 }
